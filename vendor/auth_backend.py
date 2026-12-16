@@ -213,7 +213,22 @@ def find_workbuddy_runtime():
     candidates = []
     if sys.platform == 'win32':
         local = os.environ.get('LOCALAPPDATA') or os.path.join(home, 'AppData', 'Local')
-        candidates.append(os.path.join(local, 'Programs', 'WorkBuddy', 'WorkBuddy.exe'))
+        root = os.path.join(local, 'Programs', 'WorkBuddy')
+        # WorkBuddy 5.13+ 把 Electron 主程序移到了 versions/<ver>/WorkBuddy-app.exe，
+        # 根目录的 WorkBuddy.exe 变成了启动器：带 -e 调用会被 RepairApp 当成异常启动并弹修复框。
+        # 凭据助手必须直接调用版本目录里的 Electron 主程序。
+        versions_dir = os.path.join(root, 'versions')
+        versioned = []
+        try:
+            names = os.listdir(versions_dir)
+        except OSError:
+            names = []
+        for name in sorted(names, key=lambda n: tuple(int(p) if p.isdigit() else 0 for p in n.split('.')), reverse=True):
+            candidate = os.path.join(versions_dir, name, 'WorkBuddy-app.exe')
+            if os.path.isfile(candidate):
+                versioned.append(candidate)
+        candidates.extend(versioned)
+        candidates.append(os.path.join(root, 'WorkBuddy.exe'))
         for name in ('ProgramFiles', 'ProgramFiles(x86)'):
             if os.environ.get(name):
                 candidates.append(os.path.join(os.environ[name], 'WorkBuddy', 'WorkBuddy.exe'))

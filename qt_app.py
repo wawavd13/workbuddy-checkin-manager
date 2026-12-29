@@ -43,8 +43,11 @@ def runner_command(mode):
     """Worker launch line: the frozen exe is its own worker; source uses isolated python."""
     if storage.FROZEN:
         return [sys.executable, "--mode", mode]
-    return [str(Path(sys.executable).with_name("python.exe")), "-I",
-            str(ROOT / "runner.py"), "--mode", mode]
+    executable = Path(sys.executable)
+    if os.name == "nt":
+        # Prefer python.exe over pythonw.exe so the worker keeps piped stdio.
+        executable = executable.with_name("python.exe")
+    return [str(executable), "-I", str(ROOT / "runner.py"), "--mode", mode]
 
 
 def display(value):
@@ -1083,10 +1086,14 @@ class Manager(QMainWindow):
         if not self.confirm("确认执行？", messages[mode]):
             return
         def run():
-            process = subprocess.Popen(runner_command(mode),
-                                       cwd=os.path.join(os.environ["SystemRoot"], "System32"),
+            options = {}
+            cwd = None
+            if os.name == "nt":
+                cwd = os.path.join(os.environ["SystemRoot"], "System32")
+                options["creationflags"] = subprocess.CREATE_NO_WINDOW
+            process = subprocess.Popen(runner_command(mode), cwd=cwd,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                                       encoding="utf-8", errors="replace", creationflags=subprocess.CREATE_NO_WINDOW)
+                                       encoding="utf-8", errors="replace", **options)
             try:
                 out, err = process.communicate(timeout=620)
             except subprocess.TimeoutExpired:
@@ -1160,7 +1167,12 @@ class Manager(QMainWindow):
         try:
             if not path.exists():
                 raise FileNotFoundError("文件尚未生成：" + str(path))
-            os.startfile(str(path))
+            if os.name == "nt":
+                os.startfile(str(path))
+            elif sys.platform == "darwin":
+                subprocess.run(["open", str(path)], check=False)
+            else:
+                subprocess.run(["xdg-open", str(path)], check=False)
         except OSError as exc:
             self.error(str(exc))
 

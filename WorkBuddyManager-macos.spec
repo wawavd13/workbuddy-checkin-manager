@@ -44,8 +44,8 @@ app = BUNDLE(
     info_plist={
         'NSHighResolutionCapable': True,
         'LSMinimumSystemVersion': '11.0',
-        'CFBundleShortVersionString': '1.1.1',
-        'CFBundleVersion': '1.1.1',
+        'CFBundleShortVersionString': '1.1.2',
+        'CFBundleVersion': '1.1.2',
         'NSHumanReadableCopyright': 'MIT License',
     },
 )

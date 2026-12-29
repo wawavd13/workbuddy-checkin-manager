@@ -52,9 +52,10 @@ def parse_file(path, seen=None):
             if credit is None or credit <= 0:
                 continue
             key = (provider.get("messageId"), provider.get("stepSeq"), record.get("id"))
-            if key in seen:
-                continue
-            seen.add(key)
+            if any(part is not None for part in key):
+                if key in seen:
+                    continue
+                seen.add(key)
             stamp = _num(record.get("timestamp"))
             when = datetime.fromtimestamp(stamp / 1000) if stamp else None
             calls.append({

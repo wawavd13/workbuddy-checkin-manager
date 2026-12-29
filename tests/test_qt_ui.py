@@ -167,6 +167,14 @@ class QtInterfaceTests(unittest.TestCase):
                 self.window.save_apply(self.window.config_data)
             save.assert_not_called()
 
+    def test_runner_command_uses_platform_python(self):
+        command = qt_app.runner_command("status")
+        if os.name == "nt":
+            self.assertEqual(Path(command[0]).name, "python.exe")
+        else:
+            self.assertEqual(command[0], sys.executable)
+        self.assertEqual(command[-2:], ["--mode", "status"])
+
     def test_launch_no_account_requests(self):
         with patch.object(qt_app.subprocess, "Popen", side_effect=AssertionError("No account runner on launch")):
             self.window.refresh_local()

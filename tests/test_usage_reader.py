@@ -103,6 +103,17 @@ class UsageReaderTests(unittest.TestCase):
         self.assertEqual(folded[-1]["credit"], 11.0 + 10.0 + 9.0)
         self.assertEqual(usage_reader.top_models(models[:3], limit=10), models[:3])
 
+    def test_credit_lines_without_identifiers_are_not_deduped(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name) / "projects" / "p1"
+            root.mkdir(parents=True)
+            bare = lambda credit, stamp: json.dumps({
+                "timestamp": stamp, "sessionId": "s1",
+                "providerData": {"rawUsage": {"credit": credit}, "requestModelName": "M"}})
+            (root / "s1.jsonl").write_text(bare(1.0, STAMP) + "\n" + bare(2.0, STAMP + 1) + "\n")
+            calls = usage_reader.scan(Path(name) / "projects")["calls"]
+            self.assertEqual([c["credit"] for c in calls], [1.0, 2.0])
+
     def test_titles_tolerate_missing_database(self):
         self.assertEqual(usage_reader.session_titles(self.home / "nope.db"), {})
         self.assertEqual(usage_reader.credit_text(3082.1), "3,082.10")
